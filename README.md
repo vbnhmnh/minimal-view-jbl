@@ -2,26 +2,24 @@
 
 Turn a JBL Link View smart display (Android Things 7) into a Spotify Connect and AirPlay speaker with synced lyrics.
 
-![Home screen on the speaker](docs/home.png)
+![Now-playing screen on the speaker](docs/now-playing.png)
 
-| Control panel | Apps |
-|---|---|
-| ![Control panel on the speaker](docs/controls.png) | ![App list on the speaker](docs/apps.png) |
+| Home screen | Control panel | Apps |
+|---|---|---|
+| ![Home screen](docs/home.png) | ![Control panel](docs/controls.png) | ![App list](docs/apps.png) |
 
-The three screenshots above were captured on a real speaker. The now-playing screen below uses sample artwork and lyrics, because real ones are copyrighted.
-
-![Now-playing screen with sample artwork and lyrics](docs/now-playing-sample.png)
+All screenshots were captured on a real speaker. The lyrics are blurred here because they are copyrighted; on the speaker they are sharp and follow the music. The album cover belongs to its owner and is shown only to illustrate the interface.
 
 ## What's inside
 
 - **Minimal View** (`MinimalView.apk`): a minimal home screen with album art, synced lyrics from [LRCLIB](https://lrclib.net), a clock and a control panel.
-- **Spotify Speaker** (`LoaSpotify.apk`): Spotify Connect through Spotify Soloist, AirPlay 1 through Shairport Sync, and automatic screen dimming. It also restores the last volume after a restart (20% if none is saved yet).
-- **`bien-loa-moi.command`**: a macOS installer that takes a speaker from the retail demo to the finished setup.
+- **Spotify Speaker** (`SpotifySpeaker.apk`): Spotify Connect through Spotify Soloist, AirPlay 1 through Shairport Sync, and automatic screen dimming. It also restores the last volume after a restart (20% if none is saved yet).
+- **`setup-new-speaker.command`**: a macOS installer that takes a speaker from the retail demo to the finished setup.
 
 ## Status
 
 - Minimal View 2.9 and Spotify Speaker 1.9 run on one real speaker. Spotify sign-in after a restart, remembered volume, synced lyrics, the control panel and custom speaker names were checked there. AirPlay starts and announces itself, but playback has not been rechecked on this version.
-- The installer `bien-loa-moi.command` has **only been tested against a simulated speaker**. Treat it as experimental.
+- The installer `setup-new-speaker.command` has **only been tested against a simulated speaker**. Treat it as experimental.
 
 ## Requirements
 
@@ -34,7 +32,7 @@ If the retail demo blocks `adb`, the installer needs a separate recovery kit: a 
 
 ```
 $KIT/adb/.android/adbkey
-$KIT/JBL/phuc-hoi-fastboot/myimage.img
+$KIT/**/myimage.img            # any folder inside the kit
 $KIT/JBL/apks/Gboard.apk
 ```
 
@@ -43,25 +41,25 @@ $KIT/JBL/apks/Gboard.apk
 Check the speaker without changing anything:
 
 ```bash
-bash bien-loa-moi.command --kiem-tra
+bash setup-new-speaker.command --check
 ```
 
 Install:
 
 ```bash
-bash bien-loa-moi.command
+bash setup-new-speaker.command
 ```
 
 The installer removes the retail demo, installs both apps, turns off Google Play Services, asks for a speaker name, Wi-Fi and your Soloist key, then checks the result. The key goes straight over USB and is never saved on the Mac.
 
-The prompts are in Vietnamese. The answers you need:
+What you will be asked:
 
 | Prompt | Type |
 |---|---|
-| Continue, or restart the speaker | `co` |
-| Allow erasing the data partition | `XOA` |
-| Speaker name (`Tên loa`) | A name, or Enter for `JBL Link View` |
-| Soloist key (`Khoá`) | Paste the key; nothing is shown |
+| Continue, or restart the speaker | `yes` |
+| Allow erasing the data partition (only if `adb` is blocked) | `ERASE` |
+| Speaker name | A name, or Enter for `JBL Link View` |
+| Soloist key | Paste the key; nothing is shown |
 
 ### Risks
 
@@ -78,8 +76,8 @@ No Gradle needed. You need JDK 17, Android build-tools 34 and the API 24 `androi
 ```bash
 keytool -genkeypair -keystore my.keystore -alias key -keyalg RSA -validity 10000
 export BT=/path/to/build-tools/34.0.0 JAR=/path/to/platforms/android-24/android.jar KS="$PWD/my.keystore" KS_PASS=your-password
-bash ma-nguon/minimal-view-source/build.sh
-bash ma-nguon/loa-spotify-source/build.sh
+bash source/minimal-view/build.sh
+bash source/spotify-speaker/build.sh
 ```
 
 An APK you sign yourself cannot be installed over the APKs in this repository, because the signing keys differ. Uninstall the old app first.
@@ -92,7 +90,7 @@ An APK you sign yourself cannot be installed over the APKs in this repository, b
 - Android 7 rejects many modern certificates, so the home screen uses Conscrypt for HTTPS.
 - **Do not disable** `com.google.android.things.sparrow.oem` (audio processing) or `com.google.assistant.core` (volume buttons).
 
-Source code comments are in Vietnamese.
+The Android package is named `local.loaspotify` for historical reasons. Renaming it would break updates on speakers that already have the app.
 
 ## License
 

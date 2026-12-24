@@ -1,0 +1,174 @@
+package local.minimalview.launcher;
+
+import android.content.Context;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.view.MotionEvent;
+import android.view.View;
+
+/** Icon button drawn with vector strokes; shrinks slightly when pressed. */
+final class Icon extends View {
+    static final int PLAY = 0, PAUSE = 1, NEXT = 2, PREV = 3, GRID = 4, SLIDERS = 5, NOTE = 6,
+            VOLUME = 7, SUN = 8, MOON = 9, WIFI = 10, BLUETOOTH = 11, GEAR = 12, BACK = 13, HOME = 14, POWER = 15;
+
+    private static final Path path = new Path();
+    private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private int type;
+    private final float size;
+    private final boolean plate;
+
+    Icon(Context context, int type, float size, boolean plate, String label) {
+        super(context);
+        this.type = type;
+        this.size = size;
+        this.plate = plate;
+        setContentDescription(label);
+        setClickable(true);
+    }
+
+    void setType(int next) { if (type != next) { type = next; invalidate(); } }
+
+    @Override public boolean onTouchEvent(MotionEvent e) {
+        int a = e.getActionMasked();
+        if (a == MotionEvent.ACTION_DOWN) animate().scaleX(0.86f).scaleY(0.86f).setDuration(80);
+        else if (a == MotionEvent.ACTION_UP || a == MotionEvent.ACTION_CANCEL) animate().scaleX(1).scaleY(1).setDuration(160);
+        return super.onTouchEvent(e);
+    }
+
+    @Override protected void onDraw(Canvas canvas) {
+        float cx = getWidth() / 2f, cy = getHeight() / 2f;
+        if (plate) {
+            paint.setStyle(Paint.Style.FILL);
+            paint.setColor(Ui.faint());
+            canvas.drawCircle(cx, cy, Math.min(cx, cy), paint);
+        }
+        paint.setColor(Ui.primary());
+        draw(canvas, paint, type, cx, cy, Ui.px(size));
+    }
+
+    /** s = side of the icon box; inner coordinates use a 24x24 grid. */
+    static void draw(Canvas c, Paint p, int type, float cx, float cy, float s) {
+        float u = s / 24f;
+        c.save();
+        c.translate(cx - s / 2, cy - s / 2);
+        c.scale(u, u);
+        p.setStyle(Paint.Style.FILL);
+        p.setStrokeWidth(2.1f);
+        p.setStrokeCap(Paint.Cap.ROUND);
+        p.setStrokeJoin(Paint.Join.ROUND);
+        path.reset();
+        switch (type) {
+            case PLAY:
+                p.setStyle(Paint.Style.FILL_AND_STROKE);
+                triangle(6, 4, 20, 12, 20);
+                c.drawPath(path, p);
+                break;
+            case PAUSE:
+                c.drawRoundRect(5, 3, 10, 21, 1.6f, 1.6f, p);
+                c.drawRoundRect(14, 3, 19, 21, 1.6f, 1.6f, p);
+                break;
+            case NEXT:
+            case PREV:
+                if (type == PREV) c.scale(-1, 1, 12, 12);
+                p.setStyle(Paint.Style.FILL_AND_STROKE);
+                p.setStrokeWidth(1.6f);
+                triangle(1.5f, 6, 11, 12, 18);
+                triangle(12.5f, 6, 22, 12, 18);
+                c.drawPath(path, p);
+                break;
+            case GRID:
+                for (int y = 0; y < 2; y++) for (int x = 0; x < 2; x++)
+                    c.drawRoundRect(3 + x * 10, 3 + y * 10, 11 + x * 10, 11 + y * 10, 2.4f, 2.4f, p);
+                break;
+            case SLIDERS:
+                c.drawLine(3, 8, 21, 8, p);
+                c.drawLine(3, 16, 21, 16, p);
+                c.drawCircle(15.5f, 8, 3.2f, p);
+                c.drawCircle(8.5f, 16, 3.2f, p);
+                break;
+            case NOTE:
+                c.drawCircle(7, 18, 3.2f, p);
+                c.drawCircle(17, 16, 3.2f, p);
+                c.drawRect(8.6f, 5, 10.2f, 18, p);
+                c.drawRect(18.6f, 3, 20.2f, 16, p);
+                path.moveTo(8.6f, 5); path.lineTo(20.2f, 2.6f); path.lineTo(20.2f, 6.2f); path.lineTo(8.6f, 8.6f); path.close();
+                c.drawPath(path, p);
+                break;
+            case VOLUME:
+                path.moveTo(3, 9); path.lineTo(7, 9); path.lineTo(12, 4.5f); path.lineTo(12, 19.5f);
+                path.lineTo(7, 15); path.lineTo(3, 15); path.close();
+                c.drawPath(path, p);
+                p.setStyle(Paint.Style.STROKE);
+                c.drawArc(9, 7.5f, 17, 16.5f, -48, 96, false, p);
+                c.drawArc(8, 4, 21.5f, 20, -48, 96, false, p);
+                break;
+            case SUN:
+                c.drawCircle(12, 12, 4.4f, p);
+                for (int i = 0; i < 8; i++) {
+                    c.save();
+                    c.rotate(45 * i, 12, 12);
+                    c.drawLine(12, 2.2f, 12, 4.4f, p);
+                    c.restore();
+                }
+                break;
+            case MOON:
+                path.addCircle(12, 12, 9, Path.Direction.CW);
+                Path bite = new Path();
+                bite.addCircle(16.5f, 8.5f, 8, Path.Direction.CW);
+                path.op(bite, Path.Op.DIFFERENCE);
+                c.drawPath(path, p);
+                break;
+            case WIFI:
+                c.drawCircle(12, 19, 1.8f, p);
+                p.setStyle(Paint.Style.STROKE);
+                c.drawArc(7.5f, 13.5f, 16.5f, 22.5f, -135, 90, false, p);
+                c.drawArc(4, 9.2f, 20, 25.2f, -135, 90, false, p);
+                c.drawArc(0.5f, 5, 23.5f, 28, -135, 90, false, p);
+                break;
+            case BLUETOOTH:
+                p.setStyle(Paint.Style.STROKE);
+                path.moveTo(6.5f, 7.5f); path.lineTo(17, 16.5f); path.lineTo(12, 21.5f); path.lineTo(12, 2.5f);
+                path.lineTo(17, 7.5f); path.lineTo(6.5f, 16.5f);
+                c.drawPath(path, p);
+                break;
+            case GEAR:
+                p.setStyle(Paint.Style.STROKE);
+                c.drawCircle(12, 12, 3, p);
+                c.drawCircle(12, 12, 6.8f, p);
+                p.setStrokeWidth(3);
+                for (int i = 0; i < 8; i++) {
+                    c.save();
+                    c.rotate(45 * i, 12, 12);
+                    c.drawLine(12, 2.6f, 12, 4, p);
+                    c.restore();
+                }
+                break;
+            case BACK:
+                p.setStyle(Paint.Style.STROKE);
+                path.moveTo(15, 5); path.lineTo(8, 12); path.lineTo(15, 19);
+                c.drawPath(path, p);
+                break;
+            case POWER:
+                p.setStyle(Paint.Style.STROKE);
+                c.drawArc(4, 4.5f, 20, 20.5f, -50, 280, false, p);
+                c.drawLine(12, 2.5f, 12, 11, p);
+                break;
+            case HOME:
+                p.setStyle(Paint.Style.STROKE);
+                path.moveTo(4, 11); path.lineTo(12, 4); path.lineTo(20, 11);
+                path.moveTo(6, 10); path.lineTo(6, 20); path.lineTo(18, 20); path.lineTo(18, 10);
+                c.drawPath(path, p);
+                break;
+        }
+        p.setStyle(Paint.Style.FILL);
+        c.restore();
+    }
+
+    private static void triangle(float left, float top, float right, float mid, float bottom) {
+        path.moveTo(left, top);
+        path.lineTo(right, mid);
+        path.lineTo(left, bottom);
+        path.close();
+    }
+}

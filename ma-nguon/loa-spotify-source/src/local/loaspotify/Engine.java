@@ -72,6 +72,18 @@ final class Engine {
         prefs.edit().putLong("runtime", stamp).apply();
     }
 
+    // ---------- Đồng hồ ----------
+
+    private static final long CLOCK_FLOOR = 1796083200000L; // 01/12/2026
+
+    /**
+     * Loa không giữ được giờ khi mất nguồn, bật lên ở năm 1970 cho tới khi lấy được giờ từ mạng.
+     * Soloist chạy lúc giờ còn sai thì báo "login failed" và không tự thử lại, nên phải chờ.
+     */
+    boolean clockReady() {
+        return System.currentTimeMillis() >= Math.max(CLOCK_FLOOR, prefs.getLong("built", 0) * 1000);
+    }
+
     // ---------- Khoá API ----------
 
     boolean hasKey() { return new File(data, "credentials/api_key").exists(); }

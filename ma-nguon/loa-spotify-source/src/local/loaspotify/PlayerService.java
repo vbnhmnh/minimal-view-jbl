@@ -55,11 +55,14 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
     private String quality = "";
     private boolean active, focused, pausedByFocus;
     private int appliedIndex = -1, remoteVolume = -1;
+    private BootVolume bootVolume;
 
     private final BroadcastReceiver volumeReceiver = new BroadcastReceiver() {
         @Override public void onReceive(Context c, Intent i) {
             if (i.getIntExtra("android.media.EXTRA_VOLUME_STREAM_TYPE", -1) != AudioManager.STREAM_MUSIC) return;
             int index = audio.getStreamVolume(AudioManager.STREAM_MUSIC);
+            if (index == appliedIndex || airplay.setByPhone(index)) bootVolume.remember(index);
+            else if (bootVolume.changed(index)) return;
             if (index == appliedIndex) return; // chính mình vừa chỉnh theo điện thoại
             appliedIndex = index;
             if (!airplay.setByPhone(index)) screen.touch(); // chỉnh từ điện thoại thì để yên màn hình
@@ -76,6 +79,7 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
                 .setContentTitle("Spotify speaker is ready").setContentIntent(open)
                 .setPriority(Notification.PRIORITY_MIN).setShowWhen(false).build());
         audio = (AudioManager) getSystemService(AUDIO_SERVICE);
+        bootVolume = new BootVolume(this, audio); // trước khi Soloist lấy âm lượng ban đầu
         engine = new Engine(this);
         screen = new Screen(this);
         wake = ((PowerManager) getSystemService(POWER_SERVICE)).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "loaspotify:run");
@@ -148,6 +152,12 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
                 while (!engine.writeDns()) {
                     Status.title = "Waiting for Wi-Fi…";
                     Thread.sleep(3000);
+                }
+                if (!engine.clockReady()) {
+                    Status.log("Waiting for the correct time.");
+                    Status.title = "Waiting for the correct time. If this stays, turn on automatic date and time in Settings.";
+                    while (!engine.clockReady()) Thread.sleep(1000);
+                    Status.log("Clock is ready.");
                 }
                 if (engine.updateDue()) {
                     if (!engine.binary.exists()) Status.set("Downloading Soloist from Spotify…");

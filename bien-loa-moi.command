@@ -53,7 +53,11 @@ het_khoa() { sh_ "[ -e $KEYFILE ] && echo con || echo het" | grep -qx het; }
 doc_ten() { local v; v="$(sh_ settings --user 0 get global $TEN_KEY)"; [ "$v" = null ] && v=""; printf %s "$v"; }
 # Cùng luật với SpeakerName.java: chữ, số, dấu cách và '’._&()+-, tối đa 40 byte.
 ten_ok()  { printf %s "$1" | perl -e 'use Encode; local $/; my $b=<STDIN>; exit 1 if length($b)>40; my $t=eval{decode("UTF-8",$b,1)}; exit(defined $t && $t =~ /\A[\p{L}\p{M}\p{N} \x27\x{2019}._&()+-]+\z/ && $t =~ /\A\S/ && $t =~ /\S\z/ ? 0 : 1)'; }
-nut()     { sh_ dumpsys window windows | grep -q 'Window{.*Minimal View Navigation}'; }
+nut()     {   # nút Home/Back nổi chỉ hiện khi ra khỏi màn hình chính, nên phải mở Settings rồi mới nhìn
+  local r; sh_ am start -a android.settings.SETTINGS >/dev/null; sleep 3
+  sh_ dumpsys window windows | grep -q 'Window{.*Minimal View Navigation}'; r=$?
+  sh_ input keyevent KEYCODE_HOME; sleep 1; return $r
+}
 log_app() { sh_ logcat -d -s LoaSpotify:I; }
 
 # ---------- Tìm loa ----------
@@ -339,10 +343,11 @@ k_demo()  { ! co_app $DEMO; }
 k_back()  { sh_ dumpsys accessibility | grep -E 'Service\[|services:' | grep -q 'Minimal View'; }
 k_nghe()  { secure enabled_notification_listeners | grep -q "$MEDIA"; }
 k_phim()  { [ "$(secure default_input_method)" = "$IME" ]; }
-k_spot()  { log_app | grep -q 'Ready\. On your phone'; }
+k_spot()  { local d; d="$(log_app)"; echo "$d" | grep -q 'Ready\. On your phone' && ! echo "$d" | grep -q 'login failed'; }
 k_ten()   { log_app | grep -qF "device_name=$TEN device_id" && log_app | grep 'AirPlay ready' | grep -qF "@$TEN"; }
 k_air()   { log_app | grep -q 'AirPlay ready'; }
 k_man()   { sh_ dumpsys window windows | grep -q 'Speaker Touch Watch'; }
+k_tugio() { [ "$(sh_ settings --user 0 get global auto_time)" = 1 ]; }
 k_ngu()   { [ "$(sh_ settings get system screen_off_timeout)" = 2147483647 ]; }
 k_core()  { co_app $CORE && ! da_tat $CORE; }
 xem "Màn hình chính là Minimal View" k_nha
@@ -357,6 +362,7 @@ xem "Tên loa trên Spotify và AirPlay: $TEN" k_ten
 xem "Tự làm tối màn hình" k_man
 xem "Loa không ngủ thật" k_ngu
 xem "Múi giờ giống Mac" gio_dung
+xem "Tự chỉnh giờ (cần sau mỗi lần mất nguồn)" k_tugio
 xem "Mạng tới máy chủ lời" co_mang
 xem "Gói điều khiển âm lượng còn bật" k_core
 xem "Không còn file khoá tạm" het_khoa

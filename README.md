@@ -15,12 +15,12 @@ The three screenshots above were captured on a real speaker. The now-playing scr
 ## What's inside
 
 - **Minimal View** (`MinimalView.apk`): a minimal home screen with album art, synced lyrics from [LRCLIB](https://lrclib.net), a clock and a control panel.
-- **Spotify Speaker** (`LoaSpotify.apk`): Spotify Connect through Spotify Soloist, AirPlay 1 through Shairport Sync, and automatic screen dimming.
+- **Spotify Speaker** (`LoaSpotify.apk`): Spotify Connect through Spotify Soloist, AirPlay 1 through Shairport Sync, and automatic screen dimming. It also restores the last volume after a restart (20% if none is saved yet).
 - **`bien-loa-moi.command`**: a macOS installer that takes a speaker from the retail demo to the finished setup.
 
 ## Status
 
-- Minimal View 2.9 and Spotify Speaker 1.8 run on one real speaker. Spotify playback, synced lyrics, the control panel and custom speaker names were checked there. AirPlay starts and announces itself, but playback has not been rechecked on this version.
+- Minimal View 2.9 and Spotify Speaker 1.9 run on one real speaker. Spotify sign-in after a restart, remembered volume, synced lyrics, the control panel and custom speaker names were checked there. AirPlay starts and announces itself, but playback has not been rechecked on this version.
 - The installer `bien-loa-moi.command` has **only been tested against a simulated speaker**. Treat it as experimental.
 
 ## Requirements

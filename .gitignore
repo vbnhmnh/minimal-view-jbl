@@ -1,0 +1,22 @@
+# Chỉ những mục liệt kê ở đây mới được đưa lên git. Mọi thứ khác (khoá, nhật ký, ảnh chụp, ghi chú riêng) bị bỏ qua.
+/*
+!/.gitignore
+!/README.md
+!/LICENSE
+!/THIRD-PARTY.md
+!/bien-loa-moi.command
+!/MinimalView.apk
+!/LoaSpotify.apk
+!/docs/
+!/ma-nguon/
+/docs/*
+!/docs/xem-truoc.png
+build/
+.DS_Store
+*.keystore
+*.jks
+adbkey*
+/ma-nguon/loa-spotify-source/native/dnstest
+/ma-nguon/loa-spotify-source/native/test_shim
+/ma-nguon/loa-spotify-source/native/have
+/ma-nguon/loa-spotify-source/native/want

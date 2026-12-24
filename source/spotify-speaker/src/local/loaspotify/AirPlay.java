@@ -28,7 +28,7 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
-import java.util.Locale;
+
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -61,7 +61,8 @@ final class AirPlay implements AudioManager.OnAudioFocusChangeListener {
     private long lengthMs, nextLength;
     private Bitmap art;
     private long start = -1, end, frame = -1, frameNanos;
-    private int volumeIndex = -1;
+    private int volumeIndex = -1, phoneIndex = -1; // phoneIndex: last level reported by the iPhone
+    private long settlingUntil;
     private String dacpId = "", activeRemote = "";
     private volatile InetAddress dacpHost;
     private volatile int dacpPort;
@@ -326,20 +327,43 @@ final class AirPlay implements AudioManager.OnAudioFocusChangeListener {
         try { db = Float.parseFloat(text.split(",")[0]); } catch (NumberFormatException e) { return; }
         int max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
         int index = db < -30 ? 0 : Math.max(1, Math.round((Math.min(db, 0) + 30) / 30 * max));
-        volumeIndex = index;
-        if (index != audio.getStreamVolume(AudioManager.STREAM_MUSIC)) audio.setStreamVolume(AudioManager.STREAM_MUSIC, index, 0);
+        phoneIndex = index;
+        main.removeCallbacks(applyPhone);
+        // While stepping the iPhone, it reports every step: wait for the last one so the sound does not bounce.
+        if (SystemClock.elapsedRealtime() < settlingUntil) main.postDelayed(applyPhone, 500);
+        else applyPhone.run();
     }
+
+    private final Runnable applyPhone = new Runnable() {
+        @Override public void run() {
+            volumeIndex = phoneIndex;
+            if (phoneIndex != audio.getStreamVolume(AudioManager.STREAM_MUSIC)) audio.setStreamVolume(AudioManager.STREAM_MUSIC, phoneIndex, 0);
+        }
+    };
 
     /** This level was just set by the iPhone, not by someone at the speaker. */
     boolean setByPhone(int index) { return playing && index == volumeIndex; }
 
-    /** Volume key pressed on the speaker: tell the iPhone. */
+    /** Volume changed on the speaker: tell the iPhone once the level stops moving. */
     void volumeKey(int index) {
         if (!playing || index == volumeIndex) return;
         volumeIndex = index;
-        float db = index == 0 ? -144 : index * 30f / Math.max(1, audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)) - 30;
-        command(String.format(Locale.US, "setproperty?dmcp.device-volume=%.2f", db));
+        main.removeCallbacks(applyPhone);
+        main.removeCallbacks(stepPhone);
+        main.postDelayed(stepPhone, 250);
     }
+
+    /** iPhones ignore an absolute level (dmcp.device-volume), so send volume key presses; each one is 1/16 of the range. */
+    private final Runnable stepPhone = new Runnable() {
+        @Override public void run() {
+            if (!playing || phoneIndex < 0) return;
+            float step = Math.max(1, audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)) / 16f;
+            int steps = Math.max(-16, Math.min(16, Math.round((volumeIndex - phoneIndex) / step)));
+            if (steps == 0) return;
+            settlingUntil = SystemClock.elapsedRealtime() + 1000 + 150 * Math.abs(steps);
+            for (int i = Math.abs(steps); i > 0; i--) command(steps > 0 ? "volumeup" : "volumedown");
+        }
+    };
 
     // ---------- Announce the speaker name on Wi-Fi ----------
 
@@ -419,7 +443,10 @@ final class AirPlay implements AudioManager.OnAudioFocusChangeListener {
                     s.setSoTimeout(3000);
                     s.getOutputStream().write(("GET /ctrl-int/1/" + what + " HTTP/1.1\r\nHost: " + host.getHostAddress() + ":" + port
                             + "\r\nActive-Remote: " + token + "\r\nConnection: close\r\n\r\n").getBytes("US-ASCII"));
-                    s.getInputStream().read();
+                    byte[] head = new byte[32];
+                    int n = s.getInputStream().read(head);
+                    if (what.startsWith("volume")) Status.log("AirPlay remote: " + what + " -> "
+                            + (n < 0 ? "no answer" : new String(head, 0, n, "US-ASCII").split("\r")[0]));
                 } catch (IOException e) {
                     Status.log("AirPlay remote: " + e.getMessage());
                 }

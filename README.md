@@ -1,31 +1,36 @@
-# Minimal View cho JBL Link View
+# Minimal View for JBL Link View
 
-Biến loa màn hình JBL Link View (Android Things 7) thành loa Spotify Connect và AirPlay, có lời bài hát chạy theo nhạc.
+Turn a JBL Link View smart display (Android Things 7) into a Spotify Connect and AirPlay speaker with synced lyrics.
 
-*Turns a JBL Link View smart display into a Spotify Connect + AirPlay speaker with synced lyrics. [English summary below](#english).*
+![Home screen on the speaker](docs/home.png)
 
-![Màn hình đang phát nhạc, nội dung mẫu](docs/xem-truoc.png)
+| Control panel | Apps |
+|---|---|
+| ![Control panel on the speaker](docs/controls.png) | ![App list on the speaker](docs/apps.png) |
 
-## Có gì
+The three screenshots above were captured on a real speaker. The now-playing screen below uses sample artwork and lyrics, because real ones are copyrighted.
 
-- **Minimal View** (`MinimalView.apk`): màn hình chính tối giản, bìa đĩa, lời bài hát từ [LRCLIB](https://lrclib.net), đồng hồ, bảng điều khiển.
-- **Spotify Speaker** (`LoaSpotify.apk`): Spotify Connect qua Spotify Soloist, AirPlay 1 qua Shairport Sync, tự làm tối màn hình.
-- **`bien-loa-moi.command`**: công cụ cài từ đầu tới cuối trên Mac.
+![Now-playing screen with sample artwork and lyrics](docs/now-playing-sample.png)
 
-## Tình trạng
+## What's inside
 
-- Minimal View 2.8 và Spotify Speaker 1.7 đã chạy ổn trên một loa thật.
-- Bản 2.9 và 1.8 trong kho này chỉ thêm tên loa tùy chỉnh. Đã build và kiểm tra, **chưa chạy trên loa thật**.
-- `bien-loa-moi.command` **mới thử bằng loa giả lập**. Hãy coi đây là bản thử nghiệm.
+- **Minimal View** (`MinimalView.apk`): a minimal home screen with album art, synced lyrics from [LRCLIB](https://lrclib.net), a clock and a control panel.
+- **Spotify Speaker** (`LoaSpotify.apk`): Spotify Connect through Spotify Soloist, AirPlay 1 through Shairport Sync, and automatic screen dimming.
+- **`bien-loa-moi.command`**: a macOS installer that takes a speaker from the retail demo to the finished setup.
 
-## Cần chuẩn bị
+## Status
 
-- Loa JBL Link View, firmware `NIJ1.180321.013`. Công cụ sẽ dừng nếu firmware khác.
-- Mac, cáp USB dữ liệu, và Android platform-tools (`adb`, `fastboot`) có trong `PATH`.
-- Tài khoản Spotify Premium và **khóa Soloist API của chính bạn**. Không gửi khóa này cho ai. Không có khóa thì công cụ dừng ở bước Spotify.
-- Loa đã cho phép kết nối `adb`.
+- Minimal View 2.9 and Spotify Speaker 1.8 run on one real speaker. Spotify playback, synced lyrics, the control panel and custom speaker names were checked there. AirPlay starts and announces itself, but playback has not been rechecked on this version.
+- The installer `bien-loa-moi.command` has **only been tested against a simulated speaker**. Treat it as experimental.
 
-Nếu phần mềm demo trên loa chặn `adb`, công cụ cần một bộ cài gốc riêng gồm ảnh dữ liệu `myimage.img` và khóa `adbkey` đi kèm. Kho này **không có** và không phân phối các file đó. Bàn phím Gboard cũng vậy: thiếu nó thì có thể không gõ được mật khẩu Wi-Fi trên loa. Nếu bạn có bộ cài, chỉ đường dẫn bằng biến `KIT`:
+## Requirements
+
+- A JBL Link View running firmware `NIJ1.180321.013`. The installer stops on any other firmware.
+- A Mac, a USB data cable, and Android platform-tools (`adb` and `fastboot`) in your `PATH`.
+- Spotify Premium and **your own Soloist API key**. Never share this key. Without it, the installer stops at the Spotify step.
+- A speaker that already accepts `adb` connections.
+
+If the retail demo blocks `adb`, the installer needs a separate recovery kit: a `myimage.img` data image and its matching `adbkey`. This repository **does not include or distribute** those files. The same goes for the Gboard keyboard; without it, you may not be able to type a Wi-Fi password on the speaker. If you have a kit, point the `KIT` variable at it:
 
 ```
 $KIT/adb/.android/adbkey
@@ -33,61 +38,62 @@ $KIT/JBL/phuc-hoi-fastboot/myimage.img
 $KIT/JBL/apks/Gboard.apk
 ```
 
-## Cài
+## Install
 
-Xem loa đang ở bước nào, không thay đổi gì:
+Check the speaker without changing anything:
 
 ```bash
 bash bien-loa-moi.command --kiem-tra
 ```
 
-Cài:
+Install:
 
 ```bash
 bash bien-loa-moi.command
 ```
 
-Công cụ gỡ phần mềm demo, cài hai app, tắt Google Play Services, hỏi tên loa, Wi-Fi và khóa Soloist, rồi tự kiểm tra. Khóa đi thẳng qua USB và không được lưu trên Mac.
+The installer removes the retail demo, installs both apps, turns off Google Play Services, asks for a speaker name, Wi-Fi and your Soloist key, then checks the result. The key goes straight over USB and is never saved on the Mac.
 
-### Rủi ro
+The prompts are in Vietnamese. The answers you need:
 
-- Nạp ảnh dữ liệu **xóa toàn bộ dữ liệu trên loa** và không hoàn tác được. Công cụ luôn hỏi trước.
-- Loa có thể từ chối nạp khi bootloader còn khóa. Công cụ không tự mở khóa bootloader và không root.
-- Trợ lý Google và phần mềm gốc trên màn hình sẽ không còn dùng được như trước.
-- Ảnh dữ liệu trong bộ cài gốc có thể mở `adb` qua Wi-Fi (cổng 5555). Chỉ nên dùng loa trong mạng nhà.
-- Bạn tự chịu trách nhiệm với thiết bị của mình.
+| Prompt | Type |
+|---|---|
+| Continue, or restart the speaker | `co` |
+| Allow erasing the data partition | `XOA` |
+| Speaker name (`Tên loa`) | A name, or Enter for `JBL Link View` |
+| Soloist key (`Khoá`) | Paste the key; nothing is shown |
 
-## Tự build
+### Risks
 
-Không cần Gradle. Cần JDK 17, Android build-tools 34 và `android.jar` của API 24.
+- Flashing the data image **erases everything on the speaker** and cannot be undone. The installer always asks first.
+- The speaker may refuse the image while its bootloader is locked. The installer never unlocks the bootloader and never roots the device.
+- Google Assistant and the original on-screen software will no longer work as before.
+- `adb` over Wi-Fi (port 5555) may be left open on the speaker. Only use it on a network you trust.
+- You are responsible for your own device.
+
+## Build from source
+
+No Gradle needed. You need JDK 17, Android build-tools 34 and the API 24 `android.jar`.
 
 ```bash
 keytool -genkeypair -keystore my.keystore -alias key -keyalg RSA -validity 10000
-export BT=/duong-dan/build-tools/34.0.0 JAR=/duong-dan/platforms/android-24/android.jar KS="$PWD/my.keystore" KS_PASS=mat-khau
+export BT=/path/to/build-tools/34.0.0 JAR=/path/to/platforms/android-24/android.jar KS="$PWD/my.keystore" KS_PASS=your-password
 bash ma-nguon/minimal-view-source/build.sh
 bash ma-nguon/loa-spotify-source/build.sh
 ```
 
-APK bạn tự ký không cài đè được lên APK trong kho này, vì khác khóa ký. Phải gỡ bản cũ trước.
+An APK you sign yourself cannot be installed over the APKs in this repository, because the signing keys differ. Uninstall the old app first.
 
-## Cách hoạt động
+## How it works
 
-- Soloist là chương trình Linux nên chạy bằng bộ thư viện glibc đi kèm trong app. App tải Soloist thẳng từ Spotify, kho này không chứa nó.
-- Tiếng đi từ Soloist qua một `libpulse` giả (`native/pulse_shim.c`) tới `AudioTrack` của Android.
-- AirPlay dùng Shairport Sync với backend tiếng viết riêng. Chỉ có AirPlay 1, trễ khoảng 2 giây.
-- Android 7 không nhận nhiều chứng chỉ mới, nên launcher dùng Conscrypt cho kết nối HTTPS.
-- **Không tắt** `com.google.android.things.sparrow.oem` (bộ xử lý âm) và `com.google.assistant.core` (nút âm lượng).
+- Soloist is a Linux program, so it runs with a bundled set of glibc libraries. The app downloads Soloist directly from Spotify; this repository does not contain it.
+- Audio goes from Soloist through a small stand-in for `libpulse` (`native/pulse_shim.c`) to Android's `AudioTrack`.
+- AirPlay uses Shairport Sync with a custom audio backend. Only AirPlay 1 is supported, with about 2 seconds of delay.
+- Android 7 rejects many modern certificates, so the home screen uses Conscrypt for HTTPS.
+- **Do not disable** `com.google.android.things.sparrow.oem` (audio processing) or `com.google.assistant.core` (volume buttons).
 
-## Giấy phép
+Source code comments are in Vietnamese.
 
-Mã của dự án: MIT. Thành phần khác: xem [THIRD-PARTY.md](THIRD-PARTY.md). Dự án không liên quan tới JBL/Harman, Google, Spotify hay Apple.
+## License
 
-## English
-
-Two small Java apps and a macOS installer for the JBL Link View (Android Things 7, firmware `NIJ1.180321.013`): a minimal home screen with synced lyrics, and a Spotify Connect + AirPlay 1 receiver.
-
-- **Status:** versions 2.8/1.7 run on one real speaker. The 2.9/1.8 builds here only add a custom speaker name and have not run on real hardware. The installer has only been tested against a simulated speaker.
-- **You need:** a Mac, a USB data cable, `adb` and `fastboot` in `PATH`, Spotify Premium, your own Soloist API key, and a speaker that already accepts `adb`.
-- **Not included:** Spotify Soloist (downloaded from Spotify at run time), Gboard, and the userdata image needed when the demo software blocks `adb`.
-- **Run:** `bash bien-loa-moi.command --kiem-tra` checks without changing anything; `bash bien-loa-moi.command` installs. Prompts are in Vietnamese: type `co` for yes and `XOA` to allow erasing the data partition.
-- **Risk:** flashing erases all data on the speaker. Use at your own risk.
+The project's own code is MIT licensed. Bundled components keep their own licenses; see [THIRD-PARTY.md](THIRD-PARTY.md). This project is not affiliated with or endorsed by JBL/Harman, Google, Spotify or Apple.

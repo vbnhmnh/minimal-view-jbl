@@ -1,4 +1,4 @@
-# Chỉ những mục liệt kê ở đây mới được đưa lên git. Mọi thứ khác (khoá, nhật ký, ảnh chụp, ghi chú riêng) bị bỏ qua.
+# Allowlist: only the entries below are tracked. Everything else (keys, logs, screenshots, private notes) is ignored.
 /*
 !/.gitignore
 !/README.md
@@ -10,7 +10,10 @@
 !/docs/
 !/ma-nguon/
 /docs/*
-!/docs/xem-truoc.png
+!/docs/home.png
+!/docs/controls.png
+!/docs/apps.png
+!/docs/now-playing-sample.png
 build/
 .DS_Store
 *.keystore

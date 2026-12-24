@@ -362,7 +362,7 @@ xem "Gói điều khiển âm lượng còn bật" k_core
 xem "Không còn file khoá tạm" het_khoa
 say "   Google Play Services: $(da_tat $GMS && echo "đã tắt" || echo "đang bật")"
 say "   Trống: $(trong) MB"
-[ "$(sh_ getprop persist.adb.tcp.port)" = 5555 ] && say "   LƯU Ý: loa đang mở adb qua Wi-Fi (cổng 5555) theo ảnh nạp. Chỉ nên dùng loa trong Wi-Fi nhà."
+[ "$(sh_ getprop persist.adb.tcp.port)" = 5555 ] || [ "$(sh_ getprop service.adb.tcp.port)" = 5555 ] && say "   LƯU Ý: loa đang mở adb qua Wi-Fi (cổng 5555). Chỉ nên dùng loa trong Wi-Fi nhà."
 "$ADB" -s "$S" exec-out screencap -p > "loa-moi-$S.png" </dev/null
 log_app | tail -80 >> "$LOG"
 echo

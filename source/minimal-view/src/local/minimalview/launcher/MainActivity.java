@@ -55,7 +55,7 @@ public class MainActivity extends Activity implements MediaHub.Listener, LyricsR
     private ArtView art;
     private TextView title, artist, clock, date, bigClock, bigDate, notice, idleHint;
     private ProgressView progress;
-    private Icon play;
+    private Icon play, source;
     private LyricsView lyricsView;
     private LinearLayout bigDock;
 
@@ -64,7 +64,7 @@ public class MainActivity extends Activity implements MediaHub.Listener, LyricsR
     private String artOwner = "";   // key of the track whose cover is on screen
     private boolean clearPending;
     private boolean playing, resumed;
-    private int retries;
+    private int retries, shownSource = -1;
 
     private final Runnable clockTick = new Runnable() {
         @Override public void run() {
@@ -219,6 +219,11 @@ public class MainActivity extends Activity implements MediaHub.Listener, LyricsR
         Icon controls = new Icon(this, Icon.SLIDERS, 26, true, "Controls");
         at(root, apps, 1092, 26, 52, 52);
         at(root, controls, 1164, 26, 52, 52);
+        source = new Icon(this, Icon.BLUETOOTH, 26, false, ""); // a sign, not a button
+        source.setClickable(false);
+        source.setVisibility(View.GONE);
+        at(player, source, 1034, 26, 52, 52);
+        shownSource = -1;
         apps.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { showApps(); } });
         controls.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { showControls(); } });
         updateClock();
@@ -264,6 +269,17 @@ public class MainActivity extends Activity implements MediaHub.Listener, LyricsR
         boolean on = track != null;
         View entering = on ? player : idle;
         if (entering.getVisibility() != View.VISIBLE) fadeIn(entering);
+        int from = on ? hub.source() : -1;
+        if (from != shownSource) {
+            shownSource = from;
+            source.setVisibility(from < 0 ? View.GONE : View.VISIBLE);
+            if (from >= 0) {
+                source.setType(from);
+                source.setContentDescription(from == Icon.SPOTIFY ? "Playing from Spotify"
+                        : from == Icon.AIRPLAY ? "Playing over AirPlay" : "Playing over Bluetooth");
+                fadeIn(source);
+            }
+        }
         player.setVisibility(on ? View.VISIBLE : View.GONE);
         idle.setVisibility(on ? View.GONE : View.VISIBLE);
         clock.setVisibility(on ? View.VISIBLE : View.GONE);

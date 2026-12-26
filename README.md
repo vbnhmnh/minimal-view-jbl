@@ -12,14 +12,14 @@ All screenshots were captured on a real speaker. The lyrics are blurred here bec
 
 ## What's inside
 
-- **Minimal View** (`MinimalView.apk`): a minimal home screen with album art, synced lyrics from [LRCLIB](https://lrclib.net), a clock and a control panel.
+- **Minimal View** (`MinimalView.apk`): a minimal home screen with album art, synced lyrics from [LRCLIB](https://lrclib.net), a clock, a control panel, and an icon that shows whether the music comes from Spotify, AirPlay or Bluetooth.
 - **Spotify Speaker** (`SpotifySpeaker.apk`): Spotify Connect through Spotify Soloist, AirPlay 1 through Shairport Sync, the Bluetooth name and volume, and automatic screen dimming. It also restores the last volume after a restart (20% if none is saved yet).
 - **`setup-new-speaker.command`**: a macOS installer that takes a speaker from the retail demo to the finished setup.
 
 ## Status
 
-- Minimal View 2.13 and Spotify Speaker 1.12 run on one real speaker. Spotify sign-in after a restart, remembered volume, synced lyrics, the control panel and custom speaker names were checked there. AirPlay playback also works there, including track info, cover art and lyrics. Play/pause and the volume keys on the speaker also control the iPhone.
-- Bluetooth playback was checked on that speaker with one Android phone: track info, lyrics, cover art, play/pause and next. Returning to the normal volume when Spotify or AirPlay takes over has not been checked yet.
+- Minimal View 2.15 and Spotify Speaker 1.12 run on one real speaker. Spotify sign-in after a restart, remembered volume, synced lyrics, the control panel and custom speaker names were checked there. AirPlay playback also works there, including track info, cover art and lyrics. Play/pause and the volume keys on the speaker also control the iPhone.
+- Bluetooth playback was checked on that speaker with one Android phone: track info, lyrics, cover art, play/pause and next. The normal volume came back when the phone disconnected; switching to Spotify or AirPlay while the phone stays connected has not been checked yet.
 - The installer `setup-new-speaker.command` has **only been tested against a simulated speaker**. Treat it as experimental.
 
 ## Requirements

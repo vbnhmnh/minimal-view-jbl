@@ -16,6 +16,8 @@ import java.util.List;
 
 /** Follows the active player (Spotify, YouTube, Apple Music...) and sends it commands. */
 final class MediaHub implements MediaSessionManager.OnActiveSessionsChangedListener {
+    private static final String BLUETOOTH = "com.android.bluetooth"; // the app that plays Bluetooth music
+
     interface Listener { void onMedia(Track track, boolean playing); }
 
     private final MediaSessionManager manager;
@@ -131,7 +133,7 @@ final class MediaHub implements MediaSessionManager.OnActiveSessionsChangedListe
         @Override public void onMetadataChanged(MediaMetadata m) { soon(); }
     };
 
-    private static boolean bluetooth(MediaController c) { return "com.android.bluetooth".equals(c.getPackageName()); }
+    private static boolean bluetooth(MediaController c) { return BLUETOOTH.equals(c.getPackageName()); }
 
     private boolean playing(MediaController c) {
         if (!isPlaying(c.getPlaybackState())) return false;
@@ -149,6 +151,17 @@ final class MediaHub implements MediaSessionManager.OnActiveSessionsChangedListe
 
     private static boolean isPlaying(PlaybackState s) {
         return s != null && (s.getState() == PlaybackState.STATE_PLAYING || s.getState() == PlaybackState.STATE_BUFFERING);
+    }
+
+    /** The icon for where the music comes from, or -1. */
+    int source() {
+        if (current == null) return -1;
+        if (bluetooth(current)) return Icon.BLUETOOTH;
+        if (!"local.loaspotify".equals(current.getPackageName())) return -1;
+        // Spotify Speaker plays both; only its Spotify (Soloist) session can seek.
+        PlaybackState s = current.getPlaybackState();
+        if (s == null) return -1;
+        return (s.getActions() & PlaybackState.ACTION_SEEK_TO) != 0 ? Icon.SPOTIFY : Icon.AIRPLAY;
     }
 
     long position() {

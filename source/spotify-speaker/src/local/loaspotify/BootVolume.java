@@ -13,11 +13,13 @@ import android.provider.Settings;
 final class BootVolume {
     private static final int DEFAULT_PERCENT = 20, JUMP_PERCENT = 25;
     private static final long GUARD_MS = 45000;
+    private static final int BLUETOOTH_PERCENT = 35;
 
     private final AudioManager audio;
     private final SharedPreferences prefs;
     private int target = -1;
     private long guardUntil;
+    private boolean bluetooth;
 
     BootVolume(Context context, AudioManager audio) {
         this.audio = audio;
@@ -28,6 +30,12 @@ final class BootVolume {
         boolean fresh = boot >= 0 && prefs.contains("boot") ? boot != prefs.getInt("boot", -1)
                 : SystemClock.elapsedRealtime() < 180000;
         prefs.edit().putInt("boot", boot).apply();
+        boolean interrupted = prefs.getBoolean("bluetooth_on", false);
+        prefs.edit().putBoolean("bluetooth_on", false).apply();
+        if (!fresh && interrupted) { // the app stopped in Bluetooth mode: go back to the normal level
+            audio.setStreamVolume(AudioManager.STREAM_MUSIC, prefs.getInt("music", audio.getStreamVolume(AudioManager.STREAM_MUSIC)), 0);
+            return;
+        }
         if (!fresh) { remember(audio.getStreamVolume(AudioManager.STREAM_MUSIC)); return; }
         int max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
         target = Math.min(max, prefs.getInt("music", Math.round(max * DEFAULT_PERCENT / 100f)));
@@ -47,6 +55,34 @@ final class BootVolume {
         }
         remember(index);
         return false;
+    }
+
+    // ---------- Bluetooth ----------
+    // Phones that do not sync their volume only scale the signal, so a low speaker level keeps even the phone's
+    // maximum quiet. Bluetooth therefore gets its own remembered level, and the normal one comes back afterwards.
+
+    boolean inBluetooth() { return bluetooth; }
+
+    void enterBluetooth() {
+        if (bluetooth) return;
+        bluetooth = true;
+        target = -1;
+        int max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC), now = audio.getStreamVolume(AudioManager.STREAM_MUSIC);
+        int level = Math.min(max, prefs.getInt("bluetooth", Math.round(max * BLUETOOTH_PERCENT / 100f)));
+        prefs.edit().putInt("music", now).putBoolean("bluetooth_on", true).apply();
+        audio.setStreamVolume(AudioManager.STREAM_MUSIC, level, 0);
+        Status.log("Bluetooth volume: " + now + " -> " + level);
+    }
+
+    void rememberBluetooth(int index) { prefs.edit().putInt("bluetooth", index).apply(); }
+
+    void leaveBluetooth() {
+        if (!bluetooth) return;
+        bluetooth = false;
+        int level = prefs.getInt("music", audio.getStreamVolume(AudioManager.STREAM_MUSIC));
+        prefs.edit().putBoolean("bluetooth_on", false).apply();
+        audio.setStreamVolume(AudioManager.STREAM_MUSIC, level, 0);
+        Status.log("Normal volume: " + level);
     }
 
     private void restore() {

@@ -56,11 +56,19 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
     private boolean active, focused, pausedByFocus;
     private int appliedIndex = -1, remoteVolume = -1;
     private BootVolume bootVolume;
+    private BluetoothSpeaker bluetooth;
+    private boolean blueConnected, bluePlaying;
+    private final long startedAt = SystemClock.elapsedRealtime();
 
     private final BroadcastReceiver volumeReceiver = new BroadcastReceiver() {
         @Override public void onReceive(Context c, Intent i) {
             if (i.getIntExtra("android.media.EXTRA_VOLUME_STREAM_TYPE", -1) != AudioManager.STREAM_MUSIC) return;
             int index = audio.getStreamVolume(AudioManager.STREAM_MUSIC);
+            if (bootVolume.inBluetooth()) { // not a Spotify or AirPlay level: do not pass it on
+                bootVolume.rememberBluetooth(index);
+                screen.touch();
+                return;
+            }
             if (index == appliedIndex || airplay.setByPhone(index)) bootVolume.remember(index);
             else if (bootVolume.changed(index)) return;
             if (index == appliedIndex) return; // we just set this to follow the phone
@@ -102,9 +110,20 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
         });
         airplay = new AirPlay(this, engine, new AirPlay.Listener() {
             @Override public void onAirPlay(boolean connected, boolean playing) {
+                if (playing && !airPlaying) bootVolume.leaveBluetooth();
                 airConnected = connected;
                 airPlaying = playing;
-                screen.update(active || airConnected, playingNow || airPlaying);
+                screen.update(active || airConnected || blueConnected, playingNow || airPlaying || bluePlaying);
+            }
+        });
+        bluetooth = new BluetoothSpeaker(this, new BluetoothSpeaker.Listener() {
+            @Override public void onBluetooth(boolean connected, boolean playing) {
+                // Not right after our own start: music that is already playing must not suddenly get louder.
+                if (playing && !bluePlaying && SystemClock.elapsedRealtime() - startedAt > 8000) bootVolume.enterBluetooth();
+                if (!connected) bootVolume.leaveBluetooth();
+                blueConnected = connected;
+                bluePlaying = playing;
+                screen.update(active || airConnected || blueConnected, playingNow || airPlaying || bluePlaying);
             }
         });
         registerReceiver(volumeReceiver, new IntentFilter("android.media.VOLUME_CHANGED_ACTION"));
@@ -126,6 +145,7 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
         audio.abandonAudioFocus(this);
         session.release();
         airplay.close();
+        bluetooth.close();
         screen.close();
         multicast.release();
         wifi.release();
@@ -354,6 +374,7 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
 
     private void volume(int v) {
         if (v < 0 || v > 100 || v == remoteVolume) return;
+        bootVolume.leaveBluetooth();
         remoteVolume = v;
         int max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
         int index = Math.round(v * max / 100f);
@@ -372,9 +393,10 @@ public class PlayerService extends Service implements AudioManager.OnAudioFocusC
         boolean show = active && item != null && !"idle".equals(status);
         boolean playing = show && ("playing".equals(status) || "buffering".equals(status));
         playingNow = playing;
-        screen.update(active || airConnected, playing || airPlaying);
+        screen.update(active || airConnected || blueConnected, playing || airPlaying || bluePlaying);
         boolean began = playing && !wasPlaying;
         wasPlaying = playing;
+        if (began) bootVolume.leaveBluetooth();
         if (began && !focused) { // only ask when playback begins, so as not to take the speaker back from AirPlay while pausing
             focused = audio.requestAudioFocus(this, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED;
             pausedByFocus = false;

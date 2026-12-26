@@ -1,6 +1,6 @@
 # Minimal View for JBL Link View
 
-Turn a JBL Link View smart display (Android Things 7) into a Spotify Connect and AirPlay speaker with synced lyrics.
+Turn a JBL Link View smart display (Android Things 7) into a Spotify Connect, AirPlay and Bluetooth speaker with synced lyrics.
 
 ![Now-playing screen on the speaker](docs/now-playing.png)
 
@@ -13,12 +13,13 @@ All screenshots were captured on a real speaker. The lyrics are blurred here bec
 ## What's inside
 
 - **Minimal View** (`MinimalView.apk`): a minimal home screen with album art, synced lyrics from [LRCLIB](https://lrclib.net), a clock and a control panel.
-- **Spotify Speaker** (`SpotifySpeaker.apk`): Spotify Connect through Spotify Soloist, AirPlay 1 through Shairport Sync, and automatic screen dimming. It also restores the last volume after a restart (20% if none is saved yet).
+- **Spotify Speaker** (`SpotifySpeaker.apk`): Spotify Connect through Spotify Soloist, AirPlay 1 through Shairport Sync, the Bluetooth name and volume, and automatic screen dimming. It also restores the last volume after a restart (20% if none is saved yet).
 - **`setup-new-speaker.command`**: a macOS installer that takes a speaker from the retail demo to the finished setup.
 
 ## Status
 
-- Minimal View 2.10 and Spotify Speaker 1.10 run on one real speaker. Spotify sign-in after a restart, remembered volume, synced lyrics, the control panel and custom speaker names were checked there. AirPlay playback also works there, including track info, cover art and lyrics. Play/pause and the volume keys on the speaker also control the iPhone.
+- Minimal View 2.12 and Spotify Speaker 1.12 run on one real speaker. Spotify sign-in after a restart, remembered volume, synced lyrics, the control panel and custom speaker names were checked there. AirPlay playback also works there, including track info, cover art and lyrics. Play/pause and the volume keys on the speaker also control the iPhone.
+- Bluetooth playback was checked on that speaker with one Android phone: track info, lyrics, cover art, play/pause and next. Returning to the normal volume when Spotify or AirPlay takes over has not been checked yet.
 - The installer `setup-new-speaker.command` has **only been tested against a simulated speaker**. Treat it as experimental.
 
 ## Requirements
@@ -87,6 +88,9 @@ An APK you sign yourself cannot be installed over the APKs in this repository, b
 - Soloist is a Linux program, so it runs with a bundled set of glibc libraries. The app downloads Soloist directly from Spotify; this repository does not contain it.
 - Audio goes from Soloist through a small stand-in for `libpulse` (`native/pulse_shim.c`) to Android's `AudioTrack`.
 - AirPlay uses Shairport Sync with a custom audio backend. Only AirPlay 1 is supported, with about 2 seconds of delay.
+- Bluetooth audio is received by Android itself. Pair from the speaker's Bluetooth settings page; new phones can only find the speaker while that page is open.
+- Bluetooth has its own remembered volume (35% the first time), because the phone's volume and the speaker's volume are not linked. The normal level comes back when the phone disconnects or Spotify or AirPlay starts.
+- Bluetooth sends no cover art here, so the home screen looks it up in Apple's iTunes Search by title and artist. Those two are sent to Apple for each new song. Lyrics lookups send track details to LRCLIB, whatever the source.
 - Android 7 rejects many modern certificates, so the home screen uses Conscrypt for HTTPS.
 - **Do not disable** `com.google.android.things.sparrow.oem` (audio processing) or `com.google.assistant.core` (volume buttons).
 

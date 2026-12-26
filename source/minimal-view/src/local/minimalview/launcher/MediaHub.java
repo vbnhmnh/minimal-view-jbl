@@ -58,15 +58,21 @@ final class MediaHub implements MediaSessionManager.OnActiveSessionsChangedListe
         if (started) manager.removeOnActiveSessionsChangedListener(this);
         started = false;
         handler.removeCallbacks(publish);
-        for (MediaController c : watched) c.unregisterCallback(callback);
+        for (MediaController c : watched) {
+            c.unregisterCallback(callback);
+            c.unregisterCallback(blueCallback);
+        }
         watched.clear();
     }
 
     @Override public void onActiveSessionsChanged(List<MediaController> list) {
-        for (MediaController c : watched) c.unregisterCallback(callback);
+        for (MediaController c : watched) {
+            c.unregisterCallback(callback);
+            c.unregisterCallback(blueCallback);
+        }
         watched.clear();
         if (list != null) watched.addAll(list);
-        for (MediaController c : watched) c.registerCallback(callback, handler);
+        for (MediaController c : watched) c.registerCallback(bluetooth(c) ? blueCallback : callback, handler);
         publish();
     }
 
@@ -80,7 +86,7 @@ final class MediaHub implements MediaSessionManager.OnActiveSessionsChangedListe
         MediaController chosen = null;
         for (MediaController c : watched) {
             if (title(c.getMetadata()).isEmpty()) continue;
-            if (isPlaying(c.getPlaybackState())) { chosen = c; break; }
+            if (playing(c)) { chosen = c; break; }
             if (chosen == null || (current != null && c.getSessionToken().equals(current.getSessionToken()))) chosen = c;
         }
         current = chosen;
@@ -95,9 +101,43 @@ final class MediaHub implements MediaSessionManager.OnActiveSessionsChangedListe
         String artUrl = m.getString(MediaMetadata.METADATA_KEY_ALBUM_ART_URI);
         if (artUrl == null) artUrl = m.getString(MediaMetadata.METADATA_KEY_ART_URI);
         if (artUrl == null) artUrl = m.getString(MediaMetadata.METADATA_KEY_DISPLAY_ICON_URI);
+        if (bluetooth(chosen) && art == null && (artUrl == null || artUrl.isEmpty())) {
+            artUrl = CoverSearch.url(title(m), artist, m.getLong(MediaMetadata.METADATA_KEY_DURATION));
+        }
         listener.onMedia(new Track(chosen.getPackageName(), title(m), artist,
                 m.getString(MediaMetadata.METADATA_KEY_ALBUM),
-                m.getLong(MediaMetadata.METADATA_KEY_DURATION), art, artUrl), isPlaying(chosen.getPlaybackState()));
+                m.getLong(MediaMetadata.METADATA_KEY_DURATION), art, artUrl), playing(chosen));
+        if (bluetooth(chosen) && playing(chosen)) handler.postDelayed(publish, STALE_MS + 500);
+    }
+
+    // Android's Bluetooth player stops reporting once paused from the speaker and keeps claiming "playing".
+    // While music plays it reports every 2 seconds, so remember our own pause and distrust old reports.
+    // Only callbacks count: getPlaybackState() moves the time and position forward by itself.
+    private static final long STALE_MS = 5000;
+    private long bluePausedAt, bluePosition, blueReport;
+    private int blueBeats;
+
+    private final MediaController.Callback blueCallback = new MediaController.Callback() {
+        @Override public void onPlaybackStateChanged(PlaybackState s) {
+            long now = SystemClock.elapsedRealtime();
+            blueBeats = now - blueReport < 4000 ? blueBeats + 1 : 0;
+            blueReport = now;
+            if (s != null && (bluePausedAt == 0 || now > bluePausedAt + 700)) {
+                bluePausedAt = 0;
+                bluePosition = s.getPosition();
+            }
+            soon();
+        }
+        @Override public void onMetadataChanged(MediaMetadata m) { soon(); }
+    };
+
+    private static boolean bluetooth(MediaController c) { return "com.android.bluetooth".equals(c.getPackageName()); }
+
+    private boolean playing(MediaController c) {
+        if (!isPlaying(c.getPlaybackState())) return false;
+        if (!bluetooth(c)) return true;
+        // Some phones never send regular reports: only then is an old report normal.
+        return bluePausedAt == 0 && (blueBeats < 3 || SystemClock.elapsedRealtime() - blueReport < STALE_MS);
     }
 
     private static String title(MediaMetadata m) {
@@ -114,8 +154,9 @@ final class MediaHub implements MediaSessionManager.OnActiveSessionsChangedListe
     long position() {
         PlaybackState s = current == null ? null : current.getPlaybackState();
         if (s == null) return 0;
+        if (bluetooth(current) && !playing(current) && blueReport > 0) return bluePosition;
         long p = s.getPosition();
-        if (s.getState() == PlaybackState.STATE_PLAYING && s.getLastPositionUpdateTime() > 0) {
+        if (playing(current) && s.getLastPositionUpdateTime() > 0) {
             p += (long) ((SystemClock.elapsedRealtime() - s.getLastPositionUpdateTime()) * s.getPlaybackSpeed());
         }
         return Math.max(0, p);
@@ -123,8 +164,15 @@ final class MediaHub implements MediaSessionManager.OnActiveSessionsChangedListe
 
     void toggle() {
         if (current == null) return;
-        if (isPlaying(current.getPlaybackState())) current.getTransportControls().pause();
-        else current.getTransportControls().play();
+        boolean blue = bluetooth(current);
+        if (playing(current)) {
+            if (blue) {
+                bluePosition = position();
+                bluePausedAt = SystemClock.elapsedRealtime();
+            }
+            current.getTransportControls().pause();
+        } else current.getTransportControls().play();
+        if (blue) soon();
     }
 
     void next() { if (current != null) current.getTransportControls().skipToNext(); }

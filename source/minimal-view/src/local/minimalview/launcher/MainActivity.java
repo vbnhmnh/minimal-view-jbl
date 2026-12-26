@@ -61,6 +61,8 @@ public class MainActivity extends Activity implements MediaHub.Listener, LyricsR
 
     private Track track;
     private Bitmap shownArt;
+    private String artOwner = "";   // key of the track whose cover is on screen
+    private boolean clearPending;
     private boolean playing, resumed;
     private int retries;
 
@@ -83,6 +85,9 @@ public class MainActivity extends Activity implements MediaHub.Listener, LyricsR
             long wait = lyricsView.sync(hub.position() + 180);
             if (playing && wait >= 0) handler.postDelayed(this, Math.max(30, Math.min(wait + 5, 5000)));
         }
+    };
+    private final Runnable clearArt = new Runnable() {
+        @Override public void run() { showArt(null); }
     };
     private final Runnable retry = new Runnable() {
         @Override public void run() { if (track != null) repo.load(track, MainActivity.this); }
@@ -121,6 +126,7 @@ public class MainActivity extends Activity implements MediaHub.Listener, LyricsR
         if (((android.os.PowerManager) getSystemService(Context.POWER_SERVICE)).isInteractive()) Overlay.get(this).setLauncherVisible(false);
         super.onPause();
         hub.stop();
+        clearPending = false;
         handler.removeCallbacksAndMessages(null); // nothing runs in the background while another app is open
     }
 
@@ -256,6 +262,8 @@ public class MainActivity extends Activity implements MediaHub.Listener, LyricsR
 
     private void showMode() {
         boolean on = track != null;
+        View entering = on ? player : idle;
+        if (entering.getVisibility() != View.VISIBLE) fadeIn(entering);
         player.setVisibility(on ? View.VISIBLE : View.GONE);
         idle.setVisibility(on ? View.GONE : View.VISIBLE);
         clock.setVisibility(on ? View.VISIBLE : View.GONE);
@@ -278,12 +286,13 @@ public class MainActivity extends Activity implements MediaHub.Listener, LyricsR
             picture = artLoader.cached(next.artUrl);
             if (picture == null) artLoader.load(next.artUrl, this);
         }
-        if (changed || (picture != null && !same(picture, shownArt))) {
-            if (!same(picture, shownArt)) {
-                shownArt = picture;
-                art.setArt(picture);
-                ambient.setArt(picture);
-            }
+        if (picture != null || next == null) {
+            if (!same(picture, shownArt)) showArt(picture);
+            else { artOwner = next == null ? "" : next.key(); keepArt(); }
+        } else if (shownArt != null && !clearPending && !artOwner.equals(next.key())) {
+            // The new cover usually arrives a moment after the title: keep the old one so the background fades once.
+            clearPending = true;
+            handler.postDelayed(clearArt, 2000);
         }
         if (changed) {
             handler.removeCallbacks(retry);
@@ -294,6 +303,8 @@ public class MainActivity extends Activity implements MediaHub.Listener, LyricsR
             } else {
                 title.setText(next.title);
                 artist.setText(next.artist);
+                fadeIn(title);
+                fadeIn(artist);
                 notice.setText("Finding lyrics…");
                 notice.setVisibility(View.VISIBLE);
                 repo.load(next, this);
@@ -309,9 +320,26 @@ public class MainActivity extends Activity implements MediaHub.Listener, LyricsR
 
     @Override public void onArt(String url, Bitmap picture) {
         if (track == null || track.art != null || !url.equals(track.artUrl)) return;
+        showArt(picture);
+    }
+
+    private void showArt(Bitmap picture) {
+        keepArt();
         shownArt = picture;
+        artOwner = track == null ? "" : track.key();
         art.setArt(picture);
         ambient.setArt(picture);
+    }
+
+    private void keepArt() {
+        clearPending = false;
+        handler.removeCallbacks(clearArt);
+    }
+
+    private static void fadeIn(View v) {
+        v.animate().cancel();
+        v.setAlpha(0f);
+        v.animate().alpha(1f).setDuration(400);
     }
 
     private static boolean same(Bitmap a, Bitmap b) {
@@ -331,6 +359,7 @@ public class MainActivity extends Activity implements MediaHub.Listener, LyricsR
     @Override public void onLyrics(Track from, Lyrics lyrics, boolean networkError) {
         if (track == null || !track.key().equals(from.key())) return;
         lyricsView.setLyrics(lyrics);
+        if (lyrics != null) fadeIn(lyricsView);
         notice.setVisibility(lyrics == null ? View.VISIBLE : View.GONE);
         if (lyrics == null) {
             notice.setText(networkError ? "Couldn't load lyrics. Trying again…" : "No lyrics for this song");

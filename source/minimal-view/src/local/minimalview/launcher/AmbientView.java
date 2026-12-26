@@ -25,9 +25,10 @@ final class AmbientView extends View {
 
     void setArt(Bitmap art) {
         source = art;
-        before = now;
-        now = build(art);
         if (fade != null) fade.cancel();
+        before = before == null ? now : blend(before, now, mix); // interrupted fade: continue from what is on screen
+        now = build(art);
+        mix = 0f;
         fade = ValueAnimator.ofFloat(0f, 1f).setDuration(700);
         fade.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
             @Override public void onAnimationUpdate(ValueAnimator a) {
@@ -37,6 +38,14 @@ final class AmbientView extends View {
             }
         });
         fade.start();
+    }
+
+    private static Bitmap blend(Bitmap from, Bitmap to, float t) {
+        Bitmap out = from.copy(Bitmap.Config.ARGB_8888, true);
+        Paint p = new Paint();
+        p.setAlpha(Math.round(255 * t));
+        new Canvas(out).drawBitmap(to, 0, 0, p);
+        return out;
     }
 
     void refreshTheme() { setArt(source); }

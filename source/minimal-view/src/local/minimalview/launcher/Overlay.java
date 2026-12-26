@@ -1,6 +1,7 @@
 package local.minimalview.launcher;
 
 import android.accessibilityservice.AccessibilityService;
+import android.animation.ValueAnimator;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
@@ -40,11 +41,12 @@ final class Overlay {
     private boolean launcherVisible;
     private NavView nav;
     private VolumeView volume;
+    private boolean volumeLeaving;
     private WindowManager navWindows, volumeWindows;
     private WindowManager.LayoutParams navLayout;
 
     private final Runnable hideVolume = new Runnable() {
-        @Override public void run() { hideVolume(); }
+        @Override public void run() { fadeOutVolume(); }
     };
 
     private final BroadcastReceiver volumeReceiver = new BroadcastReceiver() {
@@ -107,11 +109,24 @@ final class Overlay {
             if (!add(w, view, p)) return;
             volume = view;
             volumeWindows = w;
+            volume.level = level;
+            volume.setAlpha(0f);
+            volume.setScaleX(0.9f);
+            volume.setScaleY(0.9f);
         }
-        volume.level = level;
-        volume.invalidate();
+        volumeLeaving = false;
+        volume.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(180);
+        volume.slideTo(level);
         handler.removeCallbacks(hideVolume);
         handler.postDelayed(hideVolume, 1500);
+    }
+
+    private void fadeOutVolume() {
+        if (volume == null) return;
+        volumeLeaving = true;
+        volume.animate().alpha(0f).scaleX(0.94f).scaleY(0.94f).setDuration(260).withEndAction(new Runnable() {
+            @Override public void run() { if (volumeLeaving) hideVolume(); } // not if the volume changed again meanwhile
+        });
     }
 
     private void hideVolume() {
@@ -208,8 +223,22 @@ final class Overlay {
     private static final class VolumeView extends View {
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         float level;
+        private ValueAnimator slide;
 
         VolumeView(Context context) { super(context); }
+
+        void slideTo(float to) {
+            if (slide != null) slide.cancel();
+            if (to == level) { invalidate(); return; }
+            slide = ValueAnimator.ofFloat(level, to).setDuration(160);
+            slide.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
+                @Override public void onAnimationUpdate(ValueAnimator a) {
+                    level = (Float) a.getAnimatedValue();
+                    invalidate();
+                }
+            });
+            slide.start();
+        }
 
         @Override protected void onDraw(Canvas canvas) {
             float w = getWidth(), h = getHeight(), y = h / 2, r = Ui.px(4), left = Ui.px(62), right = w - Ui.px(24);

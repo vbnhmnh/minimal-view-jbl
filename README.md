@@ -18,7 +18,7 @@ All screenshots were captured on a real speaker. The lyrics are blurred here bec
 
 ## Status
 
-- Minimal View 2.12 and Spotify Speaker 1.12 run on one real speaker. Spotify sign-in after a restart, remembered volume, synced lyrics, the control panel and custom speaker names were checked there. AirPlay playback also works there, including track info, cover art and lyrics. Play/pause and the volume keys on the speaker also control the iPhone.
+- Minimal View 2.13 and Spotify Speaker 1.12 run on one real speaker. Spotify sign-in after a restart, remembered volume, synced lyrics, the control panel and custom speaker names were checked there. AirPlay playback also works there, including track info, cover art and lyrics. Play/pause and the volume keys on the speaker also control the iPhone.
 - Bluetooth playback was checked on that speaker with one Android phone: track info, lyrics, cover art, play/pause and next. Returning to the normal volume when Spotify or AirPlay takes over has not been checked yet.
 - The installer `setup-new-speaker.command` has **only been tested against a simulated speaker**. Treat it as experimental.
 

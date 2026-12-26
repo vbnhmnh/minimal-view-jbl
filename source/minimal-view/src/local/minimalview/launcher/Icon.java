@@ -2,6 +2,7 @@ package local.minimalview.launcher;
 
 import android.content.Context;
 import android.graphics.Canvas;
+import android.graphics.Matrix;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.view.MotionEvent;
@@ -62,7 +63,7 @@ final class Icon extends View {
             case PLAY:
                 p.setStyle(Paint.Style.FILL_AND_STROKE);
                 triangle(6, 4, 20, 12, 20);
-                c.drawPath(path, p);
+                shape(c, p, u);
                 break;
             case PAUSE:
                 c.drawRoundRect(5, 3, 10, 21, 1.6f, 1.6f, p);
@@ -75,7 +76,7 @@ final class Icon extends View {
                 p.setStrokeWidth(1.6f);
                 triangle(1.5f, 6, 11, 12, 18);
                 triangle(12.5f, 6, 22, 12, 18);
-                c.drawPath(path, p);
+                shape(c, p, u);
                 break;
             case GRID:
                 for (int y = 0; y < 2; y++) for (int x = 0; x < 2; x++)
@@ -88,17 +89,18 @@ final class Icon extends View {
                 c.drawCircle(8.5f, 16, 3.2f, p);
                 break;
             case NOTE:
-                c.drawCircle(7, 18, 3.2f, p);
-                c.drawCircle(17, 16, 3.2f, p);
-                c.drawRect(8.6f, 5, 10.2f, 18, p);
-                c.drawRect(18.6f, 3, 20.2f, 16, p);
+                // One path, so the translucent parts do not show where they overlap.
+                path.addCircle(7, 18, 3.2f, Path.Direction.CW);
+                path.addCircle(17, 16, 3.2f, Path.Direction.CW);
+                path.addRect(8.6f, 5, 10.2f, 18, Path.Direction.CW);
+                path.addRect(18.6f, 3, 20.2f, 16, Path.Direction.CW);
                 path.moveTo(8.6f, 5); path.lineTo(20.2f, 2.6f); path.lineTo(20.2f, 6.2f); path.lineTo(8.6f, 8.6f); path.close();
-                c.drawPath(path, p);
+                shape(c, p, u);
                 break;
             case VOLUME:
                 path.moveTo(3, 9); path.lineTo(7, 9); path.lineTo(12, 4.5f); path.lineTo(12, 19.5f);
                 path.lineTo(7, 15); path.lineTo(3, 15); path.close();
-                c.drawPath(path, p);
+                shape(c, p, u);
                 p.setStyle(Paint.Style.STROKE);
                 c.drawArc(9, 7.5f, 17, 16.5f, -48, 96, false, p);
                 c.drawArc(8, 4, 21.5f, 20, -48, 96, false, p);
@@ -117,7 +119,7 @@ final class Icon extends View {
                 Path bite = new Path();
                 bite.addCircle(16.5f, 8.5f, 8, Path.Direction.CW);
                 path.op(bite, Path.Op.DIFFERENCE);
-                c.drawPath(path, p);
+                shape(c, p, u);
                 break;
             case WIFI:
                 c.drawCircle(12, 19, 1.8f, p);
@@ -130,7 +132,7 @@ final class Icon extends View {
                 p.setStyle(Paint.Style.STROKE);
                 path.moveTo(6.5f, 7.5f); path.lineTo(17, 16.5f); path.lineTo(12, 21.5f); path.lineTo(12, 2.5f);
                 path.lineTo(17, 7.5f); path.lineTo(6.5f, 16.5f);
-                c.drawPath(path, p);
+                shape(c, p, u);
                 break;
             case GEAR:
                 p.setStyle(Paint.Style.STROKE);
@@ -147,7 +149,7 @@ final class Icon extends View {
             case BACK:
                 p.setStyle(Paint.Style.STROKE);
                 path.moveTo(15, 5); path.lineTo(8, 12); path.lineTo(15, 19);
-                c.drawPath(path, p);
+                shape(c, p, u);
                 break;
             case POWER:
                 p.setStyle(Paint.Style.STROKE);
@@ -158,11 +160,25 @@ final class Icon extends View {
                 p.setStyle(Paint.Style.STROKE);
                 path.moveTo(4, 11); path.lineTo(12, 4); path.lineTo(20, 11);
                 path.moveTo(6, 10); path.lineTo(6, 20); path.lineTo(18, 20); path.lineTo(18, 10);
-                c.drawPath(path, p);
+                shape(c, p, u);
                 break;
         }
         p.setStyle(Paint.Style.FILL);
         c.restore();
+    }
+
+    /** Android 7 draws a path at its own size and then stretches the picture, so enlarge the path itself instead. */
+    private static void shape(Canvas c, Paint p, float u) {
+        float stroke = p.getStrokeWidth();
+        Matrix m = new Matrix();
+        m.setScale(u, u);
+        path.transform(m);
+        p.setStrokeWidth(stroke * u);
+        c.save();
+        c.scale(1 / u, 1 / u);
+        c.drawPath(path, p);
+        c.restore();
+        p.setStrokeWidth(stroke);
     }
 
     private static void triangle(float left, float top, float right, float mid, float bottom) {
